@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Services\Pagos;
+
+use App\Models\Pago;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Integración con Wompi (https://docs.wompi.co).
+ * Soporta Nequi, PSE, Tarjeta de crédito/débito y Transferencia Bancolombia
+ * con una única cuenta de comercio. Sin costo de mantenimiento, solo
+ * comisión por transacción aprobada. El ambiente sandbox es gratuito.
+ */
+class WompiService
+{
+    protected string $baseUrl;
+    protected ?string $privateKey;
+    protected ?string $publicKey;
+    protected ?string $integritySecret;
+    protected ?string $eventsSecret;
+
+    public function __construct()
+    {
+        $this->baseUrl = config('services.wompi.base_url');
+        $this->privateKey = config('services.wompi.private_key');
+        $this->publicKey = config('services.wompi.public_key');
+        $this->integritySecret = config('services.wompi.integrity_secret');
+        $this->eventsSecret = config('services.wompi.events_secret');
+    }
+
+    /**
+     * Firma de integridad requerida por Wompi para validar el monto/referencia
+     * antes de aceptar el pago: SHA256(referencia + monto_en_centavos + moneda + secreto)
+     */
+    public function firmarIntegridad(string $referencia, int $montoEnCentavos, string $moneda = 'COP'): string
+    {
+        $cadena = $referencia . $montoEnCentavos . $moneda . $this->integritySecret;
+        return hash('sha256', $cadena);
+    }
+
+    /**
+     * Crea la transacción en Wompi según el método de pago elegido.
+     * Nequi: envía notificación push al celular del estudiante (OTP).
+     * PSE / Tarjeta: se maneja mediante el Widget de Checkout embebido en la vista;
+     * aquí solo devolvemos los parámetros firmados que el widget necesita.
+     */
+    public function crearTransaccion(Pago $pago, array $extra = []): array
+    {
+        $montoEnCentavos = (int) round($pago->monto * 100);
+        $firma = $this->firmarIntegridad($pago->referencia, $montoEnCentavos, $pago->moneda);
+
+        if ($pago->metodo_pago === 'nequi') {
+            $response = Http::withToken($this->privateKey)
+                ->post("{$this->baseUrl}/transactions", [
+                    'amount_in_cents' => $montoEnCentavos,
+                    'currency' => $pago->moneda,
+                    'customer_email' => $extra['email'] ?? 'sin-correo@lms.local',
+                    'reference' => $pago->referencia,
+                    'signature' => $firma,
+                    'payment_method' => [
+                        'type' => 'NEQUI',
+                        'phone_number' => $extra['telefono_nequi'],
+                    ],
+                ]);
+
+            if ($response->failed()) {
+                throw new \RuntimeException($response->json('error.reason', 'Error al crear la transacción en Wompi.'));
+            }
+
+            $body = $response->json('data');
+            $pago->update([
+                'transaccion_id' => $body['id'] ?? null,
+                'respuesta_gateway' => $body,
+            ]);
+
+            return [
+                'modo' => 'nequi_push',
+                'transaccion_id' => $body['id'] ?? null,
+                'estado' => $body['status'] ?? 'PENDING',
+                'mensaje' => 'Se envió una notificación a la app Nequi para aprobar el pago.',
+            ];
+        }
+
+        // PSE, Tarjeta y Transferencia Bancolombia se procesan con el
+        // Widget de Checkout de Wompi (script cargado desde la vista Blade).
+        return [
+            'modo' => 'widget',
+            'public_key' => $this->publicKey,
+            'currency' => $pago->moneda,
+            'amount_in_cents' => $montoEnCentavos,
+            'reference' => $pago->referencia,
+            'signature' => $firma,
+            'redirect_url' => route('estudiante.pagos.index'),
+        ];
+    }
+
+    public function consultarTransaccion(string $transaccionId): ?array
+    {
+        $response = Http::withToken($this->privateKey)
+            ->get("{$this->baseUrl}/transactions/{$transaccionId}");
+
+        return $response->successful() ? $response->json('data') : null;
+    }
+
+    /**
+     * Valida la firma de eventos que Wompi envía en cada webhook para
+     * evitar que un tercero falsifique notificaciones de pago aprobado.
+     */
+    public function verificarFirmaEvento(array $payload): bool
+    {
+        if (! $this->eventsSecret || empty($payload['signature']['checksum'])) {
+            return false;
+        }
+
+        $propiedades = $payload['signature']['properties'] ?? [];
+        $cadena = '';
+        foreach ($propiedades as $propiedad) {
+            $cadena .= data_get($payload, $propiedad);
+        }
+        $cadena .= $payload['timestamp'] ?? '';
+        $cadena .= $this->eventsSecret;
+
+        $checksumCalculado = strtoupper(hash('sha256', $cadena));
+
+        return hash_equals($checksumCalculado, strtoupper($payload['signature']['checksum']));
+    }
+}
