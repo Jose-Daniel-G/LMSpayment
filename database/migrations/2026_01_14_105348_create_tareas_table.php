@@ -13,7 +13,7 @@ return new class extends Migration {
             $table->foreignId('modulo_id')->nullable()->constrained('modulos')->onDelete('cascade');
 
             // Tipo de actividad y disponibilidad
-            $table->enum('tipo', ['tarea', 'quiz', 'examen', 'proyecto', 'foro'])->default('tarea');
+            $table->enum('tipo', ['tarea', 'quiz', 'parcial', 'proyecto', 'foro'])->default('tarea');
             $table->dateTime('fecha_apertura')->nullable();
             $table->date('fecha_entrega')->nullable();
             
