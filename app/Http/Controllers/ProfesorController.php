@@ -45,6 +45,7 @@ class ProfesorController extends Controller
         $usuario->name = $request->nombres;
         $usuario->lastname = $request->apellidos;
         $usuario->email = $request->email;
+        $usuario->email_verified_at = now();
 
         // Hash de la contraseña
         if ($request->filled('password')) {

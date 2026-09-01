@@ -203,6 +203,11 @@ class RoleSeeder extends Seeder
         Permission::updateOrCreate(['name' => 'admin.roles.index'], ['description' => 'Gestionar roles'])->syncRoles([$root]);
         Permission::updateOrCreate(['name' => 'admin.permissions.index'], ['description' => 'Gestionar permisos'])->syncRoles([$root]);
         Permission::updateOrCreate(['name' => 'admin.auditorias.index'], ['description' => 'Ver la bitácora de auditoría del sistema'])->syncRoles([$root, $superAdmin]);
+
+        // ------------------------ ADMIN - GESTIÓN DE PAGOS ---------------------------------------
+        Permission::updateOrCreate(['name' => 'admin.pagos.index'], ['description' => 'Ver y filtrar todos los pagos del sistema'])->syncRoles([$root, $superAdmin, $admin, $secretaria]);
+        Permission::updateOrCreate(['name' => 'admin.pagos.store'], ['description' => 'Registrar pagos manuales (efectivo/transferencia)'])->syncRoles([$root, $superAdmin, $admin, $secretaria]);
+        Permission::updateOrCreate(['name' => 'admin.pagos.anular'], ['description' => 'Anular un pago registrado'])->syncRoles([$root, $superAdmin, $admin]);
         Permission::updateOrCreate(['name' => 'admin.profesores.destroy'], ['description' => 'Eliminar profesores (peligroso)'])->syncRoles([$root]);
         Permission::updateOrCreate(['name' => 'admin.secretarias.destroy'], ['description' => 'Eliminar secretarias (peligroso)'])->syncRoles([$root]);
         Permission::updateOrCreate(['name' => 'admin.estudiantes.destroy'], ['description' => 'Eliminar estudiantes (peligroso)'])->syncRoles([$root]);

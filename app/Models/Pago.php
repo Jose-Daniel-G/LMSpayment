@@ -26,6 +26,8 @@ class Pago extends Model
         'estado',
         'respuesta_gateway',
         'pagado_en',
+        'registrado_por',
+        'notas',
     ];
 
     protected $casts = [
@@ -47,6 +49,11 @@ class Pago extends Model
     public function mensualidad()
     {
         return $this->belongsTo(Mensualidad::class);
+    }
+
+    public function registradoPor()
+    {
+        return $this->belongsTo(User::class, 'registrado_por');
     }
 
     public function estaAprobado(): bool

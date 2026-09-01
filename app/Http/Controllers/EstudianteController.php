@@ -59,7 +59,7 @@ class EstudianteController extends Controller
         try {
             DB::beginTransaction();  // ⬅️ Comienza la transacción
 
-            $usuario = User::create(['name' => $request->nombres, 'lastname' => $request->apellidos, 'email' => $request->correo, 'password' => Hash::make($request->password ?? $request->cc)]);
+            $usuario = User::create(['name' => $request->nombres, 'lastname' => $request->apellidos, 'email' => $request->correo, 'password' => Hash::make($request->password ?? $request->cc), 'email_verified_at' => now()]);
             $usuario->assignRole('estudiante');
 
             // nombres/apellidos ya viven en 'users' (arriba); no se duplican

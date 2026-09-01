@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\HomeController;
 use App\Http\Controllers\Admin\HorarioController;
 use App\Http\Controllers\Admin\ImpersonateController;
 use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\PagoAdminController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\UserController;
@@ -164,6 +165,18 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/auditorias', [AuditoriaController::class, 'index'])->name('auditorias.index');
     Route::get('/auditorias/{auditoria}', [AuditoriaController::class, 'show'])->name('auditorias.show');
+});
+
+// ============================================
+// ADMINISTRACIÓN DE PAGOS (matrículas, mensualidades, pagos manuales)
+// ============================================
+Route::prefix('pagos')->name('pagos.')->middleware('auth')->group(function () {
+    Route::get('/', [PagoAdminController::class, 'index'])->name('index');
+    Route::get('/registrar', [PagoAdminController::class, 'create'])->name('create');
+    Route::post('/registrar', [PagoAdminController::class, 'store'])->name('store');
+    Route::get('/{pago}', [PagoAdminController::class, 'show'])->name('show');
+    Route::patch('/{pago}/anular', [PagoAdminController::class, 'anular'])->name('anular');
+    Route::get('/mensualidades/{estudiante}/{curso}', [PagoAdminController::class, 'mensualidadesDe'])->name('mensualidades-de');
 });
 
 // NOTIFICACIONES

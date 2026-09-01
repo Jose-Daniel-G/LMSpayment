@@ -16,7 +16,7 @@ return new class extends Migration {
             $table->enum('tipo', ['tarea', 'quiz', 'examen', 'proyecto', 'foro'])->default('tarea');
             $table->dateTime('fecha_apertura')->nullable();
             $table->date('fecha_entrega')->nullable();
-
+            
             // Información general
             $table->string('titulo_tarea');
             $table->text('descripcion_tarea')->nullable();
@@ -39,8 +39,7 @@ return new class extends Migration {
             // Índices para optimización de consultas
             $table->index('visible');
             $table->index(['curso_id', 'fecha_entrega']);
-            // $table->foreignId('modulo_id')->nullable()->after('curso_id')
-            //     ->constrained('modulos')->onDelete('set null');
+            
             $table->timestamps();
         });
     }

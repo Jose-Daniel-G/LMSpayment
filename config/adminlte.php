@@ -349,6 +349,12 @@ return [
             ],
         ],
         [
+            'text' => 'Pagos',
+            'icon' => 'fas fa-money-check-alt',
+            'route' => 'admin.pagos.index',
+            'can' => 'admin.pagos.index',
+        ],
+        [
             'text' => 'Configuración',
             'icon' => 'fas fa-sliders-h',
             'route' => 'admin.config.index',

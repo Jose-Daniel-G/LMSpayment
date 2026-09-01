@@ -23,7 +23,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/completar-perfil', [PerfilCompletarController::class, 'store'])->name('perfil.completar.store');
 });
 
-/* LANDING  * */ Route::get('/', function () {return view('auth.login'); });
+/* LANDING  * */ Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route('admin.home');
+    }
+    return view('auth.login');
+});
 /* DASHBOARD * */ Route::middleware(['auth:sanctum', config('jetstream.auth_session'), 'verified'])->group(function () {Route::get('/dashboard', [HomeController::class, 'index'])->name('admin.home'); }); // ->group(function () {Route::get('/dashboard', function () {return view('dashboard');})->name('dashboard');});
 /* REGISTER  * */ Route::get('/register', function () {return redirect('/'); });
 

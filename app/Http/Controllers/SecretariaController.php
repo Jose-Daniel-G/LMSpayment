@@ -42,6 +42,7 @@ class SecretariaController extends Controller
                 'lastname' => $request->apellidos,
                 'email' => $request->correo,
                 'password' => Hash::make($request->password ?? $request->cc),
+                'email_verified_at' => now(),
             ]);
 
             $secretaria = new Secretaria();
