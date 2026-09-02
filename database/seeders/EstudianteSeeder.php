@@ -13,6 +13,17 @@ class EstudianteSeeder extends Seeder
     {
         // --------------------------------------------]
         // -------------[ Estudiante ]----------------------
+        $user = User::create(['name' => 'Daniel','lastname' => 'Osorio','email' => 'jose.grijalba@unicatolica.edu.co','email_verified_at' => now(),'password' => bcrypt('123123123'),]); $user->assignRole('estudiante');
+        $estudiante = Estudiante::create(['cc' => '97042709701','genero' => 'M','telefono' => '1239511123','direccion' => 'Cll 9 oeste','contacto_emergencia' => '65495113','observaciones' => 'le irrita estar cerca del povo','user_id' => $user->id,]);
+       
+        $user = User::create(['name' => 'Daniel','lastname' => 'Aunar','email' => 'jose.grijalba@aunarcali.edu.co','email_verified_at' => now(),'password' => bcrypt('123123123'),]); $user->assignRole('estudiante');
+        $estudiante = Estudiante::create(['cc' => '97042709702','genero' => 'M','telefono' => '1239511234','direccion' => 'Cll 9 oeste','contacto_emergencia' => '65495113','observaciones' => 'le irrita estar cerca del povo','user_id' => $user->id,]);
+       
+        $user = User::create(['name' => 'Prime','lastname' => 'Invox','email' => 'jjdd1997@hotmail.com','email_verified_at' => now(),'password' => bcrypt('123123123'),]); $user->assignRole('estudiante');
+        $estudiante = Estudiante::create(['cc' => '97042709703','genero' => 'M','telefono' => '1239511235','direccion' => 'Cll 9 oeste','contacto_emergencia' => '65495113','observaciones' => 'le irrita estar cerca del povo','user_id' => $user->id,]);
+       
+        $user = User::create(['name' => 'Kleiz','lastname' => 'Arkana','email' => 'kleiz.arkana@email.com','email_verified_at' => now(),'password' => bcrypt('123123123'),]);$user->assignRole('estudiante');
+        $estudiante = Estudiante::create(['cc' => '1231275399','genero' => 'M','telefono' => '1239511236','direccion' => 'Cll 9 oeste','contacto_emergencia' => '65495113','observaciones' => 'le irrita estar cerca del povo','user_id' => $user->id,]);
         $user = User::create([
             'name' => 'Estudiante',
             'lastname' => 'alracona',

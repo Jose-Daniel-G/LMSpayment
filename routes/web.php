@@ -135,15 +135,3 @@ Route::get('/certificado/descargar/{course}', [CertificateController::class, 'ge
     ->name('certificate.download');
 
 
-    // Ruta para mostrar la vista del checkout con AdminLTE
-Route::get('/checkout', function () {
-    return view('checkout'); // Cambia esto por la ruta real de tu archivo Blade
-})->name('checkout');
-
-// Ruta de redirección cuando el pago finaliza
-Route::get('/gracias', function () {
-    // Aquí puedes capturar los parámetros que envía Wompi por la URL (como el id de transacción)
-    $idTransaccion = request()->input('id');
-
-    return view('gracias', compact('idTransaccion'));
-})->name('gracias');

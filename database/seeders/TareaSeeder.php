@@ -64,10 +64,10 @@ class TareaSeeder extends Seeder
             // Módulo 2
             $this->crearTarea($curso->id, $m2->id, 'tarea', $data['tareas'][2], $inicioCurso->copy()->addWeeks(3), peso: 10, puntajeMaximo: 5.0);
             $this->crearTarea($curso->id, $m2->id, 'quiz', $data['quizzes'][1], $inicioCurso->copy()->addWeeks(3)->addDays(3), peso: 10, puntajeMaximo: 5.0);
-            $this->crearTarea($curso->id, $m2->id, 'examen', $data['parciales'][0], $inicioCurso->copy()->addWeeks(4), peso: 15, puntajeMaximo: 5.0);
+            $this->crearTarea($curso->id, $m2->id, 'parcial', $data['parciales'][0], $inicioCurso->copy()->addWeeks(4), peso: 15, puntajeMaximo: 5.0);
 
             // Módulo 3
-            $this->crearTarea($curso->id, $m3->id, 'examen', $data['parciales'][1], Carbon::now()->subDays(2), peso: 15, puntajeMaximo: 5.0);
+            $this->crearTarea($curso->id, $m3->id, 'parcial', $data['parciales'][1], Carbon::now()->subDays(2), peso: 15, puntajeMaximo: 5.0);
             $this->crearTarea($curso->id, $m3->id, 'proyecto', $data['proyecto'], Carbon::now()->addWeeks(2), peso: 20, puntajeMaximo: 5.0, aperturaOverride: Carbon::now()->subWeeks(2));
         }
     }
@@ -90,7 +90,7 @@ class TareaSeeder extends Seeder
             'titulo_tarea' => $titulo,
             'descripcion_tarea' => match ($tipo) {
                 'quiz' => 'Evaluación corta de opción múltiple sobre el contenido del módulo.',
-                'examen' => 'Evaluación parcial escrita sobre los temas vistos hasta la fecha.',
+                'parcial' => 'Evaluación parcial escrita sobre los temas vistos hasta la fecha.',
                 'proyecto' => 'Trabajo final integrador del módulo, entregable individual.',
                 default => 'Actividad de aplicación sobre el contenido revisado en clase.',
             },

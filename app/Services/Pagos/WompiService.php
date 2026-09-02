@@ -39,6 +39,29 @@ class WompiService
     }
 
     /**
+     * Wompi exige que el pagador acepte el reglamento y la política de datos
+     * antes de procesar la transacción. Este token se obtiene consultando
+     * la información pública del comercio y se debe enviar en cada transacción
+     * creada directamente por la API (Nequi, PSE, etc.).
+     */
+    protected function obtenerAcceptanceToken(): string
+    {
+        $response = Http::get("{$this->baseUrl}/merchants/{$this->publicKey}");
+
+        if ($response->failed()) {
+            throw new \RuntimeException('No fue posible consultar el token de aceptación en Wompi. Verifica que la llave pública sea correcta.');
+        }
+
+        $token = $response->json('data.presigned_acceptance.acceptance_token');
+
+        if (! $token) {
+            throw new \RuntimeException('Wompi no devolvió un token de aceptación válido.');
+        }
+
+        return $token;
+    }
+
+    /**
      * Crea la transacción en Wompi según el método de pago elegido.
      * Nequi: envía notificación push al celular del estudiante (OTP).
      * PSE / Tarjeta: se maneja mediante el Widget de Checkout embebido en la vista;
@@ -50,6 +73,8 @@ class WompiService
         $firma = $this->firmarIntegridad($pago->referencia, $montoEnCentavos, $pago->moneda);
 
         if ($pago->metodo_pago === 'nequi') {
+            $acceptanceToken = $this->obtenerAcceptanceToken();
+
             $response = Http::withToken($this->privateKey)
                 ->post("{$this->baseUrl}/transactions", [
                     'amount_in_cents' => $montoEnCentavos,
@@ -57,6 +82,7 @@ class WompiService
                     'customer_email' => $extra['email'] ?? 'sin-correo@lms.local',
                     'reference' => $pago->referencia,
                     'signature' => $firma,
+                    'acceptance_token' => $acceptanceToken,
                     'payment_method' => [
                         'type' => 'NEQUI',
                         'phone_number' => $extra['telefono_nequi'],
@@ -64,7 +90,27 @@ class WompiService
                 ]);
 
             if ($response->failed()) {
-                throw new \RuntimeException($response->json('error.reason', 'Error al crear la transacción en Wompi.'));
+                \Illuminate\Support\Facades\Log::warning('Wompi rechazó la creación de la transacción', [
+                    'status' => $response->status(),
+                    'body' => $response->json(),
+                    'referencia' => $pago->referencia,
+                ]);
+
+                $error = $response->json('error') ?? [];
+                $detalle = $error['reason'] ?? null;
+
+                if (! $detalle && ! empty($error['messages'])) {
+                    $detalle = collect($error['messages'])
+                        ->map(function ($mensajes, $campo) {
+                            $mensajes = is_array($mensajes) ? implode(', ', $mensajes) : $mensajes;
+                            return "{$campo}: {$mensajes}";
+                        })
+                        ->implode(' | ');
+                }
+
+                throw new \RuntimeException(
+                    $detalle ?: "Error al crear la transacción en Wompi (código HTTP {$response->status()})."
+                );
             }
 
             $body = $response->json('data');
