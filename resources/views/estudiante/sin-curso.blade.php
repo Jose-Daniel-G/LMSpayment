@@ -17,7 +17,7 @@
                         <p class="text-muted">
                             Por favor, contacta con la secretaría académica para que te asignen a un curso.
                         </p>
-                        <a href="{{ route('dashboard') }}" class="btn btn-primary mt-3">
+                        <a href="{{ route('admin.home') }}" class="btn btn-primary mt-3">
                             <i class="fas fa-arrow-left"></i> Volver al inicio
                         </a>
                     </div>

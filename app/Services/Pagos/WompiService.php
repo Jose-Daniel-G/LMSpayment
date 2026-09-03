@@ -154,20 +154,37 @@ class WompiService
      */
     public function verificarFirmaEvento(array $payload): bool
     {
-        if (! $this->eventsSecret || empty($payload['signature']['checksum'])) {
+        $signature = $payload['signature'] ?? null;
+        $timestamp = $payload['timestamp'] ?? null;
+
+        if (! $signature || ! $timestamp) {
             return false;
         }
 
-        $propiedades = $payload['signature']['properties'] ?? [];
-        $cadena = '';
-        foreach ($propiedades as $propiedad) {
-            $cadena .= data_get($payload, $propiedad);
+        $properties = $signature['properties'] ?? [];
+        $checksumReceived = $signature['checksum'] ?? '';
+
+        // 1. Concatenar los valores según el orden exacto especificado en $signature['properties']
+        $cadenaConcatenada = '';
+        foreach ($properties as $property) {
+            $key = str_replace('transaction.', '', $property);
+            $cadenaConcatenada .= data_get($payload['data']['transaction'] ?? [], $key, '');
         }
-        $cadena .= $payload['timestamp'] ?? '';
-        $cadena .= $this->eventsSecret;
 
-        $checksumCalculado = strtoupper(hash('sha256', $cadena));
+        // 2. Concatenar usando la propiedad del constructor ($this->eventsSecret)
+        $cadenaFinal = $cadenaConcatenada . $timestamp . $this->eventsSecret;
 
-        return hash_equals($checksumCalculado, strtoupper($payload['signature']['checksum']));
+        // 3. Generar el hash SHA-256
+        $checksumCalculado = hash('sha256', $cadenaFinal);
+
+        // Debug temporal en logs
+        \Illuminate\Support\Facades\Log::info('Validación Webhook Wompi', [
+            'cadena_hasheada' => $cadenaFinal,
+            'checksum_calc'  => $checksumCalculado,
+            'checksum_recib' => $checksumReceived,
+            'secret_usado'   => $this->eventsSecret ? 'CARGADO' : 'VACÍO/NULL',
+        ]);
+
+        return hash_equals($checksumCalculado, $checksumReceived);
     }
 }

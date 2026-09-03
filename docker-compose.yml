@@ -1,66 +1,68 @@
-# version: '3.8'
-
 services:
-  # Servicio MySQL
-  mysql:
-    image: mysql:8.1.0
-    container_name: liberty-container
-    environment:
-      MYSQL_DATABASE: cars_liberty
-      MYSQL_PASSWORD: admin123
-      MYSQL_ROOT_PASSWORD: admin123
-    ports:
-      - "3306:3306"
-    volumes:
-      - mysql_data:/var/lib/mysql
-    networks:
-      - cars_net
-
-  # Servicio phpMyAdmin
-  phpmyadmin:
-    image: phpmyadmin/phpmyadmin:latest
-    container_name: phpmyadmin_cars
-    environment:
-      PMA_HOST: mysql
-      PMA_PORT: 3306
-      MYSQL_ROOT_PASSWORD: admin123
-    ports:
-      - "8081:80"
-    depends_on:
-      - mysql
-    networks:
-      - cars_net
-
-  # Servicio Laravel App (PHP + Composer)
-  laravel_app:
+  # Laravel corriendo con PHP-FPM (sin servidor web propio)
+  app:
     build:
       context: .
-      dockerfile: Dockerfile
-    container_name: laravel_app
+      target: app
+    container_name: lmspayment_app
+    restart: unless-stopped
+    working_dir: /var/www/html
     volumes:
       - ./:/var/www/html
     depends_on:
-      - mysql
+      - db
     networks:
-      - cars_net
+      - lmspayment
 
-  # Servicio Nginx
-  nginx_car:
-    image: nginx:latest
-    container_name: nginx_car
+  # Nginx recibe las peticiones HTTP y se las pasa a PHP-FPM (app:9000)
+  webserver:
+    image: nginx:1.27-alpine
+    container_name: lmspayment_nginx
+    restart: unless-stopped
     ports:
       - "8080:80"
     volumes:
       - ./:/var/www/html
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
     depends_on:
-      - laravel_app
+      - app
     networks:
-      - cars_net
+      - lmspayment
 
-volumes:
-  mysql_data:
+  # Base de datos. El volumen db_data persiste aunque borres el contenedor.
+  db:
+    image: mysql:8.0
+    container_name: lmspayment_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-lmspayment}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-secret}
+      MYSQL_USER: ${DB_USERNAME:-lmspayment}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+    ports:
+      - "3307:3306"   # 3307 en tu Windows, para no chocar con el MySQL de XAMPP
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - lmspayment
+
+  # Solo para desarrollo: sirve los assets con hot-reload de Vite.
+  # No se usa en producción (ahí los assets ya vienen compilados en la imagen "app").
+  node:
+    image: node:20-alpine
+    container_name: lmspayment_node
+    working_dir: /var/www/html
+    command: sh -c "npm install && npm run dev -- --host"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./:/var/www/html
+    networks:
+      - lmspayment
 
 networks:
-  cars_net:
+  lmspayment:
     driver: bridge
+
+volumes:
+  db_data:

@@ -1,0 +1,1 @@
+<?php /**PATH C:\xampp\htdocs\www\LMSpayment\resources\views/admin/cursos/content/documentos-show.blade.php ENDPATH**/ ?>

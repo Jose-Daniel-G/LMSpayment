@@ -13,8 +13,11 @@ class EstudianteSeeder extends Seeder
     {
         // --------------------------------------------]
         // -------------[ Estudiante ]----------------------
-        $user = User::create(['name' => 'Daniel','lastname' => 'Osorio','email' => 'jose.grijalba@unicatolica.edu.co','email_verified_at' => now(),'password' => bcrypt('123123123'),]); $user->assignRole('estudiante');
+        $user = User::create(['name' => 'Daniel','lastname' => 'Osorio','email' => 'jose.grijalba01@unicatolica.edu.co','email_verified_at' => now(),'password' => bcrypt('123123123'),]); $user->assignRole('estudiante');
         $estudiante = Estudiante::create(['cc' => '97042709701','genero' => 'M','telefono' => '1239511123','direccion' => 'Cll 9 oeste','contacto_emergencia' => '65495113','observaciones' => 'le irrita estar cerca del povo','user_id' => $user->id,]);
+       
+        $user = User::create(['name' => 'Daniel','lastname' => 'Aunar','email' => 'jose.grijalba04@gmail.com','email_verified_at' => now(),'password' => bcrypt('123123123'),]); $user->assignRole('estudiante');
+        $estudiante = Estudiante::create(['cc' => '97042709702','genero' => 'M','telefono' => '1239511234','direccion' => 'Cll 9 oeste','contacto_emergencia' => '65495113','observaciones' => 'le irrita estar cerca del povo','user_id' => $user->id,]);
        
         $user = User::create(['name' => 'Daniel','lastname' => 'Aunar','email' => 'jose.grijalba@aunarcali.edu.co','email_verified_at' => now(),'password' => bcrypt('123123123'),]); $user->assignRole('estudiante');
         $estudiante = Estudiante::create(['cc' => '97042709702','genero' => 'M','telefono' => '1239511234','direccion' => 'Cll 9 oeste','contacto_emergencia' => '65495113','observaciones' => 'le irrita estar cerca del povo','user_id' => $user->id,]);

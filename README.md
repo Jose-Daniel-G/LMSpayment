@@ -1,4 +1,109 @@
 
+## Editar como administrador
+
+### 1. Editar el archivo `hosts`
+
+Abre **PowerShell o CMD como administrador** y ejecuta:
+
+```powershell
+notepad C:\Windows\System32\drivers\etc\hosts
+```
+
+Adiciona la siguiente línea:
+
+```text
+127.0.0.1 AppName.test
+```
+
+### 2. Configurar el VirtualHost de Apache
+
+Dirígete al siguiente archivo:
+
+```powershell
+notepad C:\xampp\apache\conf\extra\httpd-vhosts.conf
+```
+
+Adiciona las siguientes configuraciones:
+
+```apache
+# ----------------------------------------------------------------------
+# 1. LMS Payment (HTTP -> HTTPS Redirect)
+# ----------------------------------------------------------------------
+<VirtualHost *:80>
+    ServerName lmspay.test
+    Redirect permanent / https://lmspay.test/
+</VirtualHost>
+
+# ----------------------------------------------------------------------
+# 2. LMS Payment (HTTPS)
+# ----------------------------------------------------------------------
+<VirtualHost *:443>
+    ServerName lmspay.test
+    DocumentRoot "C:/xampp/htdocs/www/LMSpayment/public"
+
+    SSLEngine on
+    SSLCertificateFile "C:/xampp/apache/conf/ssl/lmspay.test.pem"
+    SSLCertificateKeyFile "C:/xampp/apache/conf/ssl/lmspay.test-key.pem"
+
+    <Directory "C:/xampp/htdocs/www/LMSpayment/public">
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog "logs/lmspay-error.log"
+    CustomLog "logs/lmspay-access.log" common
+</VirtualHost>
+```
+
+### 3. Acceder al proyecto
+
+Una vez guardados los cambios y reiniciado Apache, podrás acceder al proyecto mediante:
+
+```text
+http://AppName.test
+```
+### Wompi 
+Tarjeta de Crédito / Débito Aprobada (Éxito)
+Número de Tarjeta: 
+- (Visa) 
+´´´
+4242424242424242
+´´´  
+- (Mastercard)
+´´´
+5555555555554444 
+´´´
+Nequi
+´´´
+399111111
+´´´
+🟢 Tarjeta de Crédito / Débito Aprobada (Éxito)
+Número de Tarjeta: 4242 4242 4242 4242 (Visa) o 5555 5555 5555 4444 (Mastercard)
+
+Fecha de Vencimiento: Cualquier fecha futura (ej. 12/28 o 05/30)
+
+Código de Seguridad (CVC/CVV): 123 o 456
+
+Nombre del Titular: Cualquier nombre (ej. Pedro Pérez)
+
+Cuotas: 1
+
+🔴 Tarjeta Declinada / Rechazada (Simular Fondos Insuficientes)
+Número de Tarjeta: 4000 0000 0000 0002
+
+Vencimiento: Cualquier fecha futura
+
+CVC/CVV: 123
+
+🟡 Tarjeta con Error de Procesamiento / Transacción Fallida
+Número de Tarjeta: 4000 0000 0000 0003
+
+Vencimiento: Cualquier fecha futura
+
+CVC/CVV: 123
+
+php artisan config:clear
+
 los parciales son relativos a la cantidad de modulos
 # 🎓 Sistema de Gestión Académica (LMS) - REDEEMER
 
