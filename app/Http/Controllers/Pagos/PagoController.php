@@ -198,10 +198,16 @@ class PagoController extends Controller
      * Consulta de estado (polling) para que el frontend confirme el resultado
      * tras el widget de Wompi sin depender solo del webhook.
      */
-    public function estado(Pago $pago)
+    public function estado(Request $request, Pago $pago)
     {
         $estudiante = Auth::user()->estudiante;
         abort_unless($pago->estudiante_id === $estudiante->id, 403);
+
+        // Si el webhook aún no llegó, usamos el id de transacción que el propio
+        // widget de Wompi devolvió al frontend al cerrar el checkout.
+        if (! $pago->transaccion_id && $request->filled('wompi_transaction_id')) {
+            $pago->update(['transaccion_id' => $request->query('wompi_transaction_id')]);
+        }
 
         if ($pago->estado === 'pendiente' && $pago->transaccion_id) {
             $actual = $this->wompi->consultarTransaccion($pago->transaccion_id);

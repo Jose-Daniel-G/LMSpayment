@@ -46,6 +46,7 @@ powershell
 $env:OPENSSL_CONF = "C:\xampp\apache\conf\openssl.cnf"
 Test-Path $env:OPENSSL_CONF
 
+## Ngrok - Tener cuenta
 winget install ngrok.ngrok --force
 ngrok update
 
@@ -56,6 +57,7 @@ Si utilizas Laragon o configuraste VirtualHosts en Apache, ejecuta:
 Opción 2: Si entras por la carpeta de XAMPP (localhost/LMSpayment)
     ngrok http 80
 (Recuerda dejar esa ventana de la terminal abierta mientras haces las pruebas de pago; si la cierras, el túnel de Ngrok se desconectará).
+
 # o apuntando al host local
 ngrok http lmspay.test:80
 

@@ -171,12 +171,13 @@ document.getElementById('form-nequi').addEventListener('submit', async function 
     }
 });
 
-function pollEstado(pagoId, box) {
+function pollEstado(pagoId, box, wompiTransactionId) {
     let intentos = 0;
+    const query = wompiTransactionId ? `?wompi_transaction_id=${encodeURIComponent(wompiTransactionId)}` : '';
     const interval = setInterval(async () => {
         intentos++;
         try {
-            const res = await fetch(`/estudiante/pagos/${pagoId}/estado`, { headers: { 'Accept': 'application/json' } });
+            const res = await fetch(`/estudiante/pagos/${pagoId}/estado${query}`, { headers: { 'Accept': 'application/json' } });
             const data = await res.json();
             if (data.estado === 'aprobado') {
                 clearInterval(interval);
@@ -226,9 +227,15 @@ async function abrirWidgetWompi(metodo, botonId, statusId) {
             redirectUrl: checkout.redirect_url,
         });
 
-        statusBox.innerHTML = '';
+        statusBox.innerHTML = '<div class="alert alert-info mt-2">Verificando el resultado de tu pago...</div>';
         widget.open(function (result) {
-            irAHistorial();
+            // El widget solo confirma que el checkout terminó (no que el pago ya
+            // esté conciliado en nuestra BD); el webhook de Wompi llega poco después
+            // de forma asíncrona. Pasamos el id de transacción que ya nos dio el
+            // widget para que /estado pueda consultar a Wompi sin depender de que
+            // el webhook haya llegado primero.
+            const wompiTransactionId = result?.transaction?.id ?? null;
+            pollEstado(data.pago_id, statusBox, wompiTransactionId);
         });
     } catch (err) {
         statusBox.innerHTML = `<div class="alert alert-danger mt-2">${err.message}</div>`;
@@ -279,5 +286,4 @@ window.addEventListener('load', function () {
 <?php endif; ?>
 </script>
 <?php $__env->stopSection(); ?>
-
 <?php echo $__env->make('adminlte::page', \Illuminate\Support\Arr::except(get_defined_vars(), ['__data', '__path']))->render(); ?><?php /**PATH C:\xampp\htdocs\www\LMSpayment\resources\views/estudiante/pagos/seleccionar.blade.php ENDPATH**/ ?>
