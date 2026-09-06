@@ -50,6 +50,9 @@ Route::middleware(['auth', 'role:estudiante'])->group(function () {
     Route::get('/estudiante/tareas/{tarea}', [TareaController::class, 'show'])->name('estudiante.tareas.show');
 });
 Route::resource('/estudiante/entregas/', EntregaController::class)->names('estudiante.entregas')->middleware(['auth', 'role:estudiante']);
+Route::post('/estudiante/tareas/{tarea}/quiz', [EntregaController::class, 'storeQuiz'])
+    ->name('estudiante.tareas.quiz.store')
+    ->middleware(['auth', 'role:estudiante']);
 Route::resource('asistencias', AsistenciaController::class)->only(['index', 'store']);
 
 // ============================================

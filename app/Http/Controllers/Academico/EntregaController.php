@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Academico;
 
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Controller;
+use App\Models\Calificacion;
 use App\Models\Entrega;
+use App\Models\QuizRespuesta;
 use App\Models\Tarea;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class EntregaController extends Controller
 {
@@ -102,6 +105,130 @@ class EntregaController extends Controller
         return back()->with('success', 'Entrega actualizada correctamente');
     }
 
+
+    /**
+     * El estudiante envía sus respuestas a un quiz de opción múltiple.
+     * Se califica automáticamente y se registra la Calificación asociada.
+     */
+    public function storeQuiz(Request $request, Tarea $tarea)
+    {
+        abort_unless($tarea->esQuiz(), 404, 'Esta actividad no es un quiz.');
+
+        $estudiante = auth()->user()->estudiante;
+        abort_unless(
+            $estudiante && $estudiante->cursos->contains($tarea->curso_id),
+            403,
+            'No tienes acceso a esta tarea.'
+        );
+
+        if ($tarea->entregas()->where('estudiante_id', $estudiante->id)->exists()) {
+            return back()->withErrors(['quiz' => 'Ya respondiste este quiz.']);
+        }
+
+        if ($tarea->fecha_entrega && now()->gt($tarea->fecha_entrega) && !$tarea->permite_entregas_tardias) {
+            return back()->withErrors(['quiz' => 'La fecha límite de este quiz ya pasó y no admite entregas tardías.']);
+        }
+
+        $preguntas = $tarea->preguntas()->with('opciones')->get();
+
+        if ($preguntas->isEmpty()) {
+            return back()->withErrors(['quiz' => 'Este quiz todavía no tiene preguntas configuradas.']);
+        }
+
+        $request->validate([
+            'respuestas' => 'required|array',
+        ]);
+
+        // Verificar que cada opción enviada pertenezca realmente a una
+        // pregunta de este quiz (evita respuestas manipuladas por el cliente).
+        $idsOpcionesValidas = $preguntas->flatMap(fn ($p) => $p->opciones->pluck('id'))->flip();
+
+        foreach ($request->respuestas as $valor) {
+            foreach ((is_array($valor) ? $valor : [$valor]) as $opcionId) {
+                if (!isset($idsOpcionesValidas[$opcionId])) {
+                    return back()->withErrors(['quiz' => 'La respuesta enviada no es válida.']);
+                }
+            }
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $esTardia = $tarea->fecha_entrega && now()->gt($tarea->fecha_entrega);
+
+            $entrega = Entrega::create([
+                'tarea_id' => $tarea->id,
+                'estudiante_id' => $estudiante->id,
+                'comentario' => null,
+                'archivo' => null,
+                'fecha_entrega' => now(),
+                'entrega_tardia' => $esTardia,
+                'estado' => 'calificada',
+            ]);
+
+            $puntajeObtenido = 0;
+            $puntajeTotal = 0;
+
+            foreach ($preguntas as $pregunta) {
+                $puntajeTotal += (float) $pregunta->puntaje;
+
+                $seleccionadas = $request->respuestas[$pregunta->id] ?? [];
+                $seleccionadas = is_array($seleccionadas) ? $seleccionadas : [$seleccionadas];
+                $seleccionadas = collect($seleccionadas)
+                    ->map(fn ($v) => (int) $v)
+                    ->filter()
+                    ->sort()
+                    ->values();
+
+                foreach ($seleccionadas as $opcionId) {
+                    QuizRespuesta::create([
+                        'entrega_id' => $entrega->id,
+                        'quiz_pregunta_id' => $pregunta->id,
+                        'quiz_opcion_id' => $opcionId,
+                    ]);
+                }
+
+                $correctas = $pregunta->opcionesCorrectasIds();
+
+                if ($seleccionadas->isNotEmpty() && $seleccionadas->all() === $correctas->all()) {
+                    $puntajeObtenido += (float) $pregunta->puntaje;
+                }
+            }
+
+            $nota = $puntajeTotal > 0
+                ? round(($puntajeObtenido / $puntajeTotal) * (float) $tarea->puntaje, 2)
+                : 0;
+
+            $profesor = $tarea->curso->profesores()->first();
+
+            if ($profesor) {
+                Calificacion::updateOrCreate(
+                    ['entrega_id' => $entrega->id],
+                    [
+                        'estudiante_id' => $estudiante->id,
+                        'curso_id' => $tarea->curso_id,
+                        'tarea_id' => $tarea->id,
+                        'profesor_id' => $profesor->id,
+                        'concepto' => $tarea->titulo_tarea,
+                        'nota' => $nota,
+                        'nota_maxima' => $tarea->puntaje,
+                        'tipo_evaluacion' => $tarea->tipo,
+                        'fecha_calificacion' => now(),
+                        'observaciones' => "Calificación automática: {$puntajeObtenido}/{$puntajeTotal} puntos en preguntas correctas.",
+                        'publicada' => true,
+                    ]
+                );
+            }
+
+            DB::commit();
+
+            return redirect()->route('estudiante.tareas.show', $tarea)
+                ->with('success', 'Quiz enviado y calificado automáticamente.');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return back()->withErrors(['quiz' => 'Error al procesar el quiz: ' . $e->getMessage()]);
+        }
+    }
 
     public function calificar(Request $request, Entrega $entrega)
     {

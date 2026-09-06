@@ -45,4 +45,9 @@ class Entrega extends Model
     {
         return $this->hasMany(TareaDocumento::class);
     }
+
+    public function respuestasQuiz()
+    {
+        return $this->hasMany(QuizRespuesta::class);
+    }
 }

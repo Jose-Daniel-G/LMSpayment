@@ -81,7 +81,14 @@ class TareaController extends Controller
             'documentos',
             'entregas' => fn($q) => $q->where('estudiante_id', $estudiante->id)
                  ->orderBy('created_at', 'desc'),
-        ]); 
+            'entregas.calificacion',
+            'entregas.respuestasQuiz',
+        ]);
+
+        if ($tarea->esQuiz()) {
+            $tarea->load('preguntas.opciones');
+        }
+
         // Calcular estado y días restantes
         $entrega = $tarea->entregas->first();
 

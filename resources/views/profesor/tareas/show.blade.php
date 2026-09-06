@@ -14,6 +14,12 @@
         <strong>Puntaje máximo:</strong> {{ $tarea->puntaje }}
     </p>
 
+    @if ($tarea->tipo === 'quiz')
+        <a href="{{ route('admin.profesor.tareas.quiz.index', $tarea->id) }}" class="btn btn-primary mb-3">
+            <i class="fas fa-list-ol"></i> Gestionar preguntas del quiz ({{ $tarea->preguntas()->count() }})
+        </a>
+    @endif
+
     {{-- DOCUMENTOS DEL PROFESOR --}}
     <h5>Documentos</h5>
     <ul>

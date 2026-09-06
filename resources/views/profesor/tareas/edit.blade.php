@@ -8,6 +8,11 @@
 
 @section('content')
 <div class="container-fluid">
+    @if ($tarea->tipo === 'quiz')
+        <a href="{{ route('admin.profesor.tareas.quiz.index', $tarea->id) }}" class="btn btn-primary mb-3">
+            <i class="fas fa-list-ol"></i> Gestionar preguntas del quiz
+        </a>
+    @endif
     <form action="{{ route('admin.profesor.tareas.update', $tarea->id) }}" method="POST" enctype="multipart/form-data">
         @csrf
         @method('PUT')

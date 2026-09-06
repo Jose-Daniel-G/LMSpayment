@@ -59,6 +59,30 @@ class Tarea extends Model
         return $this->hasMany(Entrega::class);
     }
 
+    public function preguntas()
+    {
+        return $this->hasMany(QuizPregunta::class)->orderBy('orden');
+    }
+
+    /* ================= HELPERS ================= */
+
+    /**
+     * Indica si esta actividad es un quiz de opción múltiple
+     * (usa preguntas/opciones en lugar de entrega de archivo).
+     */
+    public function esQuiz(): bool
+    {
+        return $this->tipo === 'quiz';
+    }
+
+    /**
+     * Puntaje total configurado entre todas las preguntas del quiz.
+     */
+    public function puntajeTotalPreguntas()
+    {
+        return $this->preguntas->sum('puntaje');
+    }
+
     //      // ================= ACCESSORS =================
 
     //     /**

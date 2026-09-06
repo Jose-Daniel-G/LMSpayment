@@ -90,9 +90,105 @@
                             $puedeEditar = $entrega
                                 && !$entrega->calificacion
                                 && (!$tarea->fecha_entrega || !now()->gt($tarea->fecha_entrega) || $tarea->permite_entregas_tardias);
+                            $quizVencido = $tarea->fecha_entrega && now()->gt($tarea->fecha_entrega) && !$tarea->permite_entregas_tardias;
                         @endphp
 
-                        @if (!$entrega || $puedeEditar)
+                        @if ($tarea->esQuiz())
+                            <hr>
+                            @if (!$entrega)
+                                <h5 class="mt-4">Responde el quiz</h5>
+
+                                @if ($tarea->preguntas->isEmpty())
+                                    <p class="text-muted">El profesor todavía no ha configurado las preguntas de este quiz.</p>
+                                @elseif ($quizVencido)
+                                    <p class="text-danger"><i class="fas fa-exclamation-triangle"></i> La fecha límite ya pasó y este quiz no admite respuestas tardías.</p>
+                                @else
+                                    <form action="{{ route('estudiante.tareas.quiz.store', $tarea) }}" method="POST" id="formQuiz">
+                                        @csrf
+                                        @foreach ($tarea->preguntas as $pregunta)
+                                            <div class="card mb-3">
+                                                <div class="card-body">
+                                                    <p class="mb-2">
+                                                        <strong>{{ $loop->iteration }}. {{ $pregunta->enunciado }}</strong>
+                                                        <span class="badge badge-light ml-1">{{ $pregunta->puntaje }} pts</span>
+                                                        @if ($pregunta->tipo_respuesta === 'multiple')
+                                                            <span class="badge badge-warning ml-1">Selecciona todas las que apliquen</span>
+                                                        @endif
+                                                    </p>
+                                                    @foreach ($pregunta->opciones as $opcion)
+                                                        <div class="custom-control {{ $pregunta->tipo_respuesta === 'multiple' ? 'custom-checkbox' : 'custom-radio' }} mb-1">
+                                                            <input type="{{ $pregunta->tipo_respuesta === 'multiple' ? 'checkbox' : 'radio' }}"
+                                                                class="custom-control-input {{ $pregunta->tipo_respuesta !== 'multiple' ? 'radio-pregunta-' . $pregunta->id : '' }}"
+                                                                id="opcion{{ $opcion->id }}"
+                                                                name="respuestas[{{ $pregunta->id }}]{{ $pregunta->tipo_respuesta === 'multiple' ? '[]' : '' }}"
+                                                                value="{{ $opcion->id }}"
+                                                                {{ $pregunta->tipo_respuesta !== 'multiple' ? 'required' : '' }}>
+                                                            <label class="custom-control-label" for="opcion{{ $opcion->id }}">{{ $opcion->texto }}</label>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        @endforeach
+
+                                        @error('quiz')
+                                            <div class="alert alert-danger">{{ $message }}</div>
+                                        @enderror
+
+                                        <button type="submit" class="btn btn-success"
+                                            onclick="return confirm('Una vez enviado no podrás modificar tus respuestas. ¿Enviar el quiz?');">
+                                            <i class="fas fa-paper-plane"></i> Enviar quiz
+                                        </button>
+                                    </form>
+                                @endif
+                            @else
+                                <h5 class="mt-4">Tu resultado</h5>
+                                <div class="card">
+                                    <div class="card-body">
+                                        <p class="mb-1">
+                                            <strong>Enviado:</strong>
+                                            {{ $entrega->fecha_entrega ? \Carbon\Carbon::parse($entrega->fecha_entrega)->format('d/m/Y H:i') : '—' }}
+                                            @if ($entrega->entrega_tardia)
+                                                <span class="badge badge-warning ml-1">Entrega tardía</span>
+                                            @endif
+                                        </p>
+                                        @if ($entrega->calificacion)
+                                            <p class="mb-1">
+                                                <strong>Calificación:</strong>
+                                                {{ $entrega->calificacion->nota }}/{{ $tarea->puntaje }}
+                                            </p>
+                                        @endif
+
+                                        <hr>
+                                        @foreach ($tarea->preguntas as $pregunta)
+                                            @php
+                                                $seleccionadas = $entrega->respuestasQuiz->where('quiz_pregunta_id', $pregunta->id)->pluck('quiz_opcion_id');
+                                            @endphp
+                                            <p class="mb-1"><strong>{{ $loop->iteration }}. {{ $pregunta->enunciado }}</strong></p>
+                                            <ul class="list-unstyled mb-3">
+                                                @foreach ($pregunta->opciones as $opcion)
+                                                    @php
+                                                        $fueSeleccionada = $seleccionadas->contains($opcion->id);
+                                                    @endphp
+                                                    <li class="{{ $opcion->es_correcta ? 'text-success' : ($fueSeleccionada ? 'text-danger' : '') }}">
+                                                        @if ($opcion->es_correcta)
+                                                            <i class="fas fa-check-circle"></i>
+                                                        @elseif ($fueSeleccionada)
+                                                            <i class="fas fa-times-circle"></i>
+                                                        @else
+                                                            <i class="far fa-circle text-muted"></i>
+                                                        @endif
+                                                        {{ $opcion->texto }}
+                                                        @if ($fueSeleccionada)
+                                                            <span class="badge badge-secondary">Tu respuesta</span>
+                                                        @endif
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
+                        @elseif (!$entrega || $puedeEditar)
                             <h5 class="mt-4">{{ $entrega ? 'Editar tu entrega' : 'Entrega de la tarea' }}</h5>
 
                             <form action="{{ $entrega ? route('estudiante.entregas.update', $entrega) : route('estudiante.entregas.store', $tarea) }}"
@@ -281,13 +377,42 @@
 @section('js')
     <script>
         // Actualizar el nombre del archivo seleccionado
-        document.getElementById('taskFile').addEventListener('change', function(e) {
-            var fileName = e.target.files[0]?.name || 'Seleccionar archivo ZIP';
-            e.target.nextElementSibling.textContent = fileName;
-        });
+        const taskFileInput = document.getElementById('taskFile');
+        if (taskFileInput) {
+            taskFileInput.addEventListener('change', function(e) {
+                var fileName = e.target.files[0]?.name || 'Seleccionar archivo ZIP';
+                e.target.nextElementSibling.textContent = fileName;
+            });
+        }
 
         function saveDraft() {
             alert('Funcionalidad de guardar borrador - Por implementar');
+        }
+
+        // Validar que cada pregunta de opción múltiple tenga al menos una respuesta marcada.
+        const formQuiz = document.getElementById('formQuiz');
+        if (formQuiz) {
+            formQuiz.addEventListener('submit', function (e) {
+                const grupos = {};
+                formQuiz.querySelectorAll('input[name^="respuestas["]').forEach(function (input) {
+                    const match = input.name.match(/respuestas\[(\d+)\]/);
+                    if (!match) return;
+                    const preguntaId = match[1];
+                    grupos[preguntaId] = grupos[preguntaId] || [];
+                    grupos[preguntaId].push(input);
+                });
+
+                let faltantes = 0;
+                Object.values(grupos).forEach(function (inputs) {
+                    const marcada = inputs.some(function (i) { return i.checked; });
+                    if (!marcada) faltantes++;
+                });
+
+                if (faltantes > 0) {
+                    e.preventDefault();
+                    alert('Debes responder todas las preguntas antes de enviar el quiz.');
+                }
+            });
         }
     </script>
 @stop

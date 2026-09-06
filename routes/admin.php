@@ -4,6 +4,7 @@ use App\Http\Controllers\Academico\CursoController;
 use App\Http\Controllers\Academico\InscripcionController;
 use App\Http\Controllers\Academico\Profesor\CalificacionController;
 use App\Http\Controllers\Academico\Profesor\ModuloController as ProfesorModuloController;
+use App\Http\Controllers\Academico\Profesor\QuizPreguntaController;
 use App\Http\Controllers\Academico\Profesor\TareaController;
 use App\Http\Controllers\Admin\AuditoriaController;
 use App\Http\Controllers\Admin\HomeController;
@@ -122,6 +123,14 @@ Route::prefix('profesor/tareas')->middleware(['auth', 'role:profesor'])->name('p
     Route::get('/{tarea}/edit', [TareaController::class, 'edit'])->name('edit');
     Route::put('/{tarea}', [TareaController::class, 'update'])->name('update');
     Route::delete('/{tarea}', [TareaController::class, 'destroy'])->name('destroy');
+
+    // Preguntas de opción múltiple del quiz (solo aplica a tareas tipo 'quiz')
+    Route::prefix('{tarea}/quiz')->name('quiz.')->group(function () {
+        Route::get('/', [QuizPreguntaController::class, 'index'])->name('index');
+        Route::post('/preguntas', [QuizPreguntaController::class, 'store'])->name('preguntas.store');
+        Route::put('/preguntas/{pregunta}', [QuizPreguntaController::class, 'update'])->name('preguntas.update');
+        Route::delete('/preguntas/{pregunta}', [QuizPreguntaController::class, 'destroy'])->name('preguntas.destroy');
+    });
 });
 
 Route::prefix('profesor/modulos')->middleware(['auth', 'role:profesor'])->name('profesor.modulos.')->group(function () {

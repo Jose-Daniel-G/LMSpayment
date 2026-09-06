@@ -64,6 +64,12 @@
                                     </a>
                                 </td>
                                 <td>
+                                    @if($tarea->tipo === 'quiz')
+                                        <a href="{{ route('admin.profesor.tareas.quiz.index', $tarea->id) }}"
+                                            class="btn btn-primary btn-sm mr-1" title="Gestionar preguntas del quiz">
+                                            <i class="fas fa-list-ol"></i>
+                                        </a>
+                                    @endif
                                     <a href="{{ route('admin.profesor.tareas.edit', $tarea->id) }}"
                                         class="btn btn-warning btn-sm mr-1" title="Editar">
                                         <i class="fas fa-edit"></i>
